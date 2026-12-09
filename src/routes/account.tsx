@@ -29,10 +29,8 @@ function Account() {
     queryKey: ["my-orders", user?.id],
     queryFn: async () => {
       const { data: cust } = await supabase.from("customers").select("id,name,phone,address,city").eq("user_id", user!.id);
-      const ids = (cust ?? []).map((c) => c.id);
-      const { data: orders } = ids.length
-        ? await supabase.from("orders").select("id,code,status,price,order_date,items(title,photos)").in("customer_id", ids).order("order_date", { ascending: false })
-        : { data: [] };
+      const { data: orders, error } = await supabase.from("orders").select("id,code,status,price,order_date,items(title,photos)").eq("user_id", user!.id).order("order_date", { ascending: false });
+      if (error) throw error;
       return { customer: cust?.[0], orders: orders ?? [] };
     },
   });
@@ -68,7 +66,7 @@ function Account() {
                 </div>
               );
             }) : (
-              <p className="text-center text-muted-foreground">No orders yet. <Link to="/shop" className="text-primary underline">Shop new arrivals</Link> — orders you place while signed in show up here.</p>
+              <p className="text-center text-muted-foreground">No orders yet. <Link to="/shop" className="text-primary underline">Shop new arrivals</Link> — orders you place while signed in show up here. Older orders can be checked on <Link to="/track" className="text-primary underline">Track order</Link>.</p>
             )}
           </div>
         )}

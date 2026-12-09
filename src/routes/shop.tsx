@@ -2,7 +2,7 @@ import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { useQuery, useSuspenseQuery } from "@tanstack/react-query";
 import { Search } from "lucide-react";
 import { z } from "zod";
-import { useMemo, useState } from "react";
+import { useMemo } from "react";
 import { SiteLayout } from "@/components/site/SiteLayout";
 import { ProductCard } from "@/components/site/ProductCard";
 import { SectionTitle } from "@/components/site/bits";
@@ -12,8 +12,14 @@ import { itemsQuery } from "@/lib/items";
 import { supabase } from "@/integrations/supabase/client";
 import { pkr } from "@/lib/format";
 
+// Filters live in the address so a filtered rail can be shared, for example from an Instagram story.
 const searchSchema = z.object({
   category: z.enum(["clothing", "shoes"]).optional(),
+  collection: z.string().optional().catch(undefined),
+  q: z.coerce.string().optional().catch(undefined),
+  size: z.coerce.string().optional().catch(undefined),
+  max: z.number().optional().catch(undefined),
+  sold: z.boolean().optional().catch(undefined),
 });
 
 export const Route = createFileRoute("/shop")({
@@ -34,14 +40,12 @@ export const Route = createFileRoute("/shop")({
 
 function Shop() {
   const { data } = useSuspenseQuery(itemsQuery());
-  const { category } = Route.useSearch();
+  const search = Route.useSearch();
+  const { category, collection = "", q = "", size = "", max = 5000, sold: showSold = false } = search;
   const navigate = useNavigate({ from: "/shop" });
-  const [collection, setCollection] = useState("");
+  const set = (patch: Partial<z.infer<typeof searchSchema>>) =>
+    navigate({ search: (prev) => ({ ...prev, ...patch }), replace: true, resetScroll: false });
   const collections = useQuery({ queryKey: ["collections"], queryFn: async () => { const { data, error } = await supabase.from("collections").select("id,name").order("name"); if (error) throw error; return data ?? []; } });
-  const [q, setQ] = useState("");
-  const [size, setSize] = useState<string>("");
-  const [max, setMax] = useState(5000);
-  const [showSold, setShowSold] = useState(false);
 
   const sizes = useMemo(() => [...new Set(data.filter((i) => !category || i.category === category).map((i) => i.size))].sort(), [data, category]);
   const list = data.filter((i) =>
@@ -54,36 +58,36 @@ function Shop() {
   );
 
   const chip = (active: boolean) =>
-    `rounded-full border px-4 py-1.5 text-sm font-semibold transition hover:scale-105 ${active ? "border-primary bg-primary text-primary-foreground" : "bg-card hover:bg-accent"}`;
+    `min-h-10 rounded-full border px-4 py-1.5 text-sm font-semibold transition-colors ${active ? "border-primary bg-primary text-primary-foreground" : "bg-card hover:bg-accent"}`;
 
   return (
     <SiteLayout>
       <div className="mx-auto max-w-6xl px-4 py-10">
-        <SectionTitle eyebrow="The rail" title={category === "shoes" ? "Shoes" : category === "clothing" ? "Clothing" : "Shop everything"} />
+        <SectionTitle as="h1" title={category === "shoes" ? "Shoes" : category === "clothing" ? "Clothing" : "Shop everything"} />
         <div className="mt-6 space-y-4 rounded-[1.5rem] border bg-card p-5 shadow-soft">
           <div className="relative">
             <Search className="absolute left-4 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
-            <Input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search floral, denim, heels…" className="h-11 rounded-full pl-10" />
+            <Input value={q} onChange={(e) => set({ q: e.target.value || undefined })} aria-label="Search pieces" type="search" name="q" autoComplete="off" placeholder="Search floral, denim, heels…" className="h-11 rounded-full pl-10" />
           </div>
           <div className="flex flex-wrap gap-2">
-            <button className={chip(!category)} onClick={() => navigate({ search: {} })}>All</button>
-            <button className={chip(category === "clothing")} onClick={() => { setSize(""); navigate({ search: { category: "clothing" } }); }}>Clothing</button>
-            <button className={chip(category === "shoes")} onClick={() => { setSize(""); navigate({ search: { category: "shoes" } }); }}>Shoes</button>
+            <button type="button" aria-pressed={!category} className={chip(!category)} onClick={() => set({ category: undefined, size: undefined })}>All</button>
+            <button type="button" aria-pressed={category === "clothing"} className={chip(category === "clothing")} onClick={() => set({ category: "clothing", size: undefined })}>Clothing</button>
+            <button type="button" aria-pressed={category === "shoes"} className={chip(category === "shoes")} onClick={() => set({ category: "shoes", size: undefined })}>Shoes</button>
           </div>
           <div className="flex flex-wrap items-center gap-2">
             <span className="text-xs font-bold uppercase tracking-wider text-muted-foreground">Size</span>
-            <button className={chip(!size)} onClick={() => setSize("")}>Any</button>
-            {sizes.map((s) => <button key={s} className={chip(size === s)} onClick={() => setSize(s)}>{s}</button>)}
+            <button type="button" aria-pressed={!size} className={chip(!size)} onClick={() => set({ size: undefined })}>Any</button>
+            {sizes.map((s) => <button type="button" key={s} aria-pressed={size === s} className={chip(size === s)} onClick={() => set({ size: s })}>{s}</button>)}
           </div>
           <div className="flex flex-wrap items-center gap-4">
             <span className="text-xs font-bold uppercase tracking-wider text-muted-foreground">Up to {pkr(max)}</span>
-            <Slider value={[max]} min={1000} max={5000} step={100} onValueChange={(v) => setMax(v[0] ?? 5000)} className="max-w-xs" />
+            <Slider value={[max]} min={1000} max={5000} step={100} aria-label="Highest price" onValueChange={(v) => set({ max: v[0] === 5000 ? undefined : v[0] })} className="max-w-xs" />
             <label className="ml-auto flex items-center gap-2 text-sm">
-              <input type="checkbox" checked={showSold} onChange={(e) => setShowSold(e.target.checked)} className="accent-primary" /> Show sold pieces
+              <input type="checkbox" checked={showSold} onChange={(e) => set({ sold: e.target.checked || undefined })} className="accent-primary" /> Show sold pieces
             </label>
           </div>
         </div>
-        <label className="mt-5 block text-sm">Collection<select aria-label="Collection" value={collection} onChange={e => setCollection(e.target.value)} className="ml-3 h-10 rounded-md border bg-background px-3"><option value="">All collections</option>{collections.data?.map(c => <option key={c.id} value={c.id}>{c.name}</option>)}</select></label>
+        <label className="mt-5 block text-sm">Collection<select aria-label="Collection" value={collection} onChange={e => set({ collection: e.target.value || undefined })} className="ml-3 h-10 rounded-md border bg-background px-3"><option value="">All collections</option>{collections.data?.map(c => <option key={c.id} value={c.id}>{c.name}</option>)}</select></label>
         <p className="mt-6 text-sm text-muted-foreground">{list.length} pieces</p>
         <div className="mt-3 grid grid-cols-2 gap-4 md:grid-cols-3 md:gap-6 lg:grid-cols-4">
           {list.map((it) => <ProductCard key={it.id} item={it} />)}

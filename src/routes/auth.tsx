@@ -7,7 +7,6 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { supabase } from "@/integrations/supabase/client";
-import { lovable } from "@/integrations/lovable/index";
 
 export const Route = createFileRoute("/auth")({
   validateSearch: z.object({ next: z.string().optional() }),
@@ -23,6 +22,9 @@ export const Route = createFileRoute("/auth")({
   }),
   component: AuthPage,
 });
+
+// Switch on only after the Google provider is set up in Supabase.
+const googleEnabled = import.meta.env["VITE_ENABLE_GOOGLE_LOGIN"] === "true";
 
 const safeNext = (n?: string) => (n && n.startsWith("/") && !n.startsWith("//") ? n : "/account");
 
@@ -42,18 +44,18 @@ function AuthPage() {
 
   const submit = async (e: React.FormEvent) => {
     e.preventDefault(); setBusy(true);
-    const { error } = mode === "in"
+    const { data, error } = mode === "in"
       ? await supabase.auth.signInWithPassword({ email, password })
       : await supabase.auth.signUp({ email, password, options: { emailRedirectTo: window.location.origin + safeNext(next) } });
     setBusy(false);
     if (error) { toast.error(error.message); return; }
-    if (mode === "up") toast.success("Check your email to confirm your account 💌");
+    if (mode === "up" && !data.session) toast.success("Check your email to confirm your account 💌");
   };
 
   const google = async () => {
-    if (next) sessionStorage.setItem("tba-next", safeNext(next));
-    const r = await lovable.auth.signInWithOAuth("google", { redirect_uri: window.location.origin + "/auth" });
-    if (r.error) toast.error("Google sign-in failed");
+    const back = `${window.location.origin}/auth?next=${encodeURIComponent(safeNext(next))}`;
+    const { error } = await supabase.auth.signInWithOAuth({ provider: "google", options: { redirectTo: back } });
+    if (error) toast.error("Google sign-in failed");
   };
 
   return (
@@ -62,11 +64,15 @@ function AuthPage() {
         <div className="rounded-[1.75rem] border bg-card p-8 shadow-lift">
           <h1 className="text-center text-4xl font-semibold">{mode === "in" ? "Welcome back" : "Create account"}</h1>
           <p className="mt-1 text-center text-sm text-muted-foreground">For order history, or team dashboard access.</p>
-          <Button variant="outline" className="mt-6 w-full" onClick={google}>Continue with Google</Button>
-          <div className="my-5 flex items-center gap-3 text-xs text-muted-foreground"><span className="h-px flex-1 bg-border" />or<span className="h-px flex-1 bg-border" /></div>
-          <form onSubmit={submit} className="space-y-4">
-            <div><Label>Email</Label><Input type="email" required value={email} onChange={(e) => setEmail(e.target.value)} className="mt-1" /></div>
-            <div><Label>Password</Label><Input type="password" required minLength={6} value={password} onChange={(e) => setPassword(e.target.value)} className="mt-1" /></div>
+          {googleEnabled && (
+            <>
+              <Button variant="outline" className="mt-6 w-full" onClick={google}>Continue with Google</Button>
+              <div className="my-5 flex items-center gap-3 text-xs text-muted-foreground"><span className="h-px flex-1 bg-border" />or<span className="h-px flex-1 bg-border" /></div>
+            </>
+          )}
+          <form onSubmit={submit} className={googleEnabled ? "space-y-4" : "mt-6 space-y-4"}>
+            <div><Label htmlFor="auth-email">Email</Label><Input id="auth-email" autoComplete="email" type="email" required value={email} onChange={(e) => setEmail(e.target.value)} className="mt-1" /></div>
+            <div><Label htmlFor="auth-password">Password</Label><Input id="auth-password" autoComplete={mode === "in" ? "current-password" : "new-password"} type="password" required minLength={6} value={password} onChange={(e) => setPassword(e.target.value)} className="mt-1" /></div>
             <Button variant="hero" className="w-full" disabled={busy}>{mode === "in" ? "Sign in" : "Sign up"}</Button>
           </form>
           <button className="mt-4 w-full text-sm text-muted-foreground hover:text-primary" onClick={() => setMode(mode === "in" ? "up" : "in")}>

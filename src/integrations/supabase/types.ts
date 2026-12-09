@@ -14,6 +14,206 @@ export type Database = {
   }
   public: {
     Tables: {
+      shop_settings: {
+        Row: {
+          id: boolean
+          delivery_fee: number
+          advance_per_item: number
+          hold_hours: number
+          wallet_number: string
+          wallet_name: string
+          bank_name: string
+          bank_account: string
+          bank_title: string
+          whatsapp_number: string
+          instagram_handle: string
+        }
+        Insert: {
+          id?: boolean
+          delivery_fee?: number
+          advance_per_item?: number
+          hold_hours?: number
+          wallet_number?: string
+          wallet_name?: string
+          bank_name?: string
+          bank_account?: string
+          bank_title?: string
+          whatsapp_number?: string
+          instagram_handle?: string
+        }
+        Update: {
+          id?: boolean
+          delivery_fee?: number
+          advance_per_item?: number
+          hold_hours?: number
+          wallet_number?: string
+          wallet_name?: string
+          bank_name?: string
+          bank_account?: string
+          bank_title?: string
+          whatsapp_number?: string
+          instagram_handle?: string
+        }
+        Relationships: []
+      }
+      order_returns: {
+        Row: {
+          id: string
+          order_id: string
+          reason: string
+          refund_amount: number
+          kept_amount: number
+          restocked: boolean
+          created_at: string
+        }
+        Insert: {
+          id?: string
+          order_id: string
+          reason: string
+          refund_amount?: number
+          kept_amount?: number
+          restocked: boolean
+          created_at?: string
+        }
+        Update: {
+          id?: string
+          order_id?: string
+          reason?: string
+          refund_amount?: number
+          kept_amount?: number
+          restocked?: boolean
+          created_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "order_returns_order_id_fkey"
+            columns: ["order_id"]
+            isOneToOne: true
+            referencedRelation: "orders"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      customer_notes: {
+        Row: {
+          id: string
+          customer_id: string
+          body: string
+          created_at: string
+        }
+        Insert: {
+          id?: string
+          customer_id: string
+          body: string
+          created_at?: string
+        }
+        Update: {
+          id?: string
+          customer_id?: string
+          body?: string
+          created_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "customer_notes_customer_id_fkey"
+            columns: ["customer_id"]
+            isOneToOne: false
+            referencedRelation: "customers"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      crm_tasks: {
+        Row: {
+          id: string
+          customer_id: string | null
+          title: string
+          due_date: string
+          done: boolean
+          created_at: string
+        }
+        Insert: {
+          id?: string
+          customer_id?: string | null
+          title: string
+          due_date?: string
+          done?: boolean
+          created_at?: string
+        }
+        Update: {
+          id?: string
+          customer_id?: string | null
+          title?: string
+          due_date?: string
+          done?: boolean
+          created_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "crm_tasks_customer_id_fkey"
+            columns: ["customer_id"]
+            isOneToOne: false
+            referencedRelation: "customers"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      reviews: {
+        Row: {
+          id: string
+          order_id: string
+          display_name: string
+          rating: number
+          body: string
+          approved: boolean
+          created_at: string
+        }
+        Insert: {
+          id?: string
+          order_id: string
+          display_name: string
+          rating: number
+          body?: string
+          approved?: boolean
+          created_at?: string
+        }
+        Update: {
+          id?: string
+          order_id?: string
+          display_name?: string
+          rating?: number
+          body?: string
+          approved?: boolean
+          created_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "reviews_order_id_fkey"
+            columns: ["order_id"]
+            isOneToOne: true
+            referencedRelation: "orders"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      subscribers: {
+        Row: {
+          phone: string
+          name: string
+          created_at: string
+        }
+        Insert: {
+          phone: string
+          name: string
+          created_at?: string
+        }
+        Update: {
+          phone?: string
+          name?: string
+          created_at?: string
+        }
+        Relationships: []
+      }
       chat_conversations: {
         Row: {
           closed: boolean
@@ -344,6 +544,11 @@ export type Database = {
       }
       orders: {
         Row: {
+          user_id: string | null
+          payment_reference: string | null
+          advance_due: number
+          hold_expires_at: string | null
+          cancel_reason: string | null
           advance_paid: number
           advance_status: string
           balance_due: number | null
@@ -362,6 +567,11 @@ export type Database = {
           tracking_number: string | null
         }
         Insert: {
+          user_id?: string | null
+          payment_reference?: string | null
+          advance_due?: number
+          hold_expires_at?: string | null
+          cancel_reason?: string | null
           advance_paid?: number
           advance_status?: string
           balance_due?: number | null
@@ -380,6 +590,11 @@ export type Database = {
           tracking_number?: string | null
         }
         Update: {
+          user_id?: string | null
+          payment_reference?: string | null
+          advance_due?: number
+          hold_expires_at?: string | null
+          cancel_reason?: string | null
           advance_paid?: number
           advance_status?: string
           balance_due?: number | null
@@ -416,6 +631,7 @@ export type Database = {
       }
       saved_bags: {
         Row: {
+          contacted_at: string | null
           checkout_id: string | null
           id: string
           item_ids: string[]
@@ -426,6 +642,7 @@ export type Database = {
           updated_at: string
         }
         Insert: {
+          contacted_at?: string | null
           checkout_id?: string | null
           id: string
           item_ids: string[]
@@ -436,6 +653,7 @@ export type Database = {
           updated_at?: string
         }
         Update: {
+          contacted_at?: string | null
           checkout_id?: string | null
           id?: string
           item_ids?: string[]
@@ -470,9 +688,30 @@ export type Database = {
       }
     }
     Views: {
-      [_ in never]: never
+      customer_overview: {
+        Row: {
+          id: string
+          name: string
+          phone: string
+          city: string | null
+          tags: string[]
+          instagram_handle: string | null
+          created_at: string
+          order_count: number
+          total_spent: number
+          last_order_at: string | null
+        }
+        Relationships: []
+      }
+
     }
     Functions: {
+      release_expired_orders: { Args: never; Returns: number }
+      verify_payment: { Args: { p_order: string; p_amount: number }; Returns: number }
+      process_return: {
+        Args: { p_order: string; p_reason: string; p_refund: number; p_restock: boolean }
+        Returns: undefined
+      }
       can_see_finance: { Args: { _user_id: string }; Returns: boolean }
       checkout_shop: { Args: { p: Json }; Returns: Json }
       checkout_with_delivery: { Args: { p: Json }; Returns: Json }

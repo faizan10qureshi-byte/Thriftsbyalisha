@@ -1,4 +1,6 @@
 import { createFileRoute } from "@tanstack/react-router";
+import { useQuery } from "@tanstack/react-query";
+import { DEFAULT_SETTINGS, settingsQuery } from "@/lib/settings";
 import { SiteLayout } from "@/components/site/SiteLayout";
 import { SectionTitle } from "@/components/site/bits";
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from "@/components/ui/accordion";
@@ -17,12 +19,12 @@ export const Route = createFileRoute("/faq")({
   component: Faq,
 });
 
-const QA = [
-  ["How does delivery work?", "We ship nationwide with TCS (and Leopards / M&P where faster). Delivery is a flat Rs. 250 and usually takes 2–5 working days. You'll get a tracking number on WhatsApp once shipped."],
-  ["Why do I pay an advance?", "Every piece is one of a kind, so a small advance (Rs. 500 per item) holds it just for you. The remaining balance is paid cash on delivery."],
-  ["How long is an item reserved?", "Items stay reserved for 24 hours while we wait for your advance. After that they go back on the rail."],
+const questions = (fee: number, advance: number, holdHours: number) => [
+  ["How does delivery work?", `We ship nationwide with TCS (and Leopards / M&P where faster). Delivery is a flat Rs. ${fee} and usually takes 2–5 working days. You'll get a tracking number once shipped.`],
+  ["Why do I pay an advance?", `Every piece is one of a kind, so a small advance (Rs. ${advance} per item) holds it just for you. The remaining balance is paid cash on delivery.`],
+  ["How long is an item reserved?", `Items stay reserved for ${holdHours} hours while we wait for your advance. After that they go back on the rail.`],
   ["Can I return or exchange?", "Because items are pre-loved and single stock, we don't accept returns for change of mind. If something arrives with an undisclosed flaw, message us within 48 hours with photos and we'll offer an exchange or store credit."],
-  ["Are the clothes washed?", "Yes — every piece is washed or steamed and checked before it's listed. Any flaws are written in the condition notes."],
+  ["Are the clothes washed?", "Yes. Every piece is washed or steamed and checked before it's listed. Any flaws are written in the condition notes."],
 ] as const;
 
 const SIZES = [
@@ -34,10 +36,12 @@ const SIZES = [
 ];
 
 function Faq() {
+  const shop = useQuery(settingsQuery()).data ?? DEFAULT_SETTINGS;
+  const QA = questions(shop.delivery_fee, shop.advance_per_item, shop.hold_hours);
   return (
     <SiteLayout>
       <div className="mx-auto max-w-3xl px-4 py-12">
-        <SectionTitle eyebrow="Good to know" title="Questions & answers" />
+        <SectionTitle as="h1" eyebrow="Good to know" title="Questions & answers" />
         <Accordion type="single" collapsible className="mt-6 rounded-2xl border bg-card px-5 shadow-soft">
           {QA.map(([q, a]) => (
             <AccordionItem key={q} value={q}>

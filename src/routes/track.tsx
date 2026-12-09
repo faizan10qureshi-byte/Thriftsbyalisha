@@ -1,6 +1,7 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { useServerFn } from "@tanstack/react-start";
 import { useState } from "react";
+import { toast } from "sonner";
 import { Check } from "lucide-react";
 import { SiteLayout } from "@/components/site/SiteLayout";
 import { HangerLoader, SectionTitle } from "@/components/site/bits";
@@ -8,6 +9,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { trackOrder } from "@/lib/shop.functions";
 import { photoUrl, pkr } from "@/lib/format";
+import { ReviewForm } from "@/components/site/ReviewForm";
 
 export const Route = createFileRoute("/track")({
   head: () => ({
@@ -34,7 +36,9 @@ function Track() {
 
   const go = async (e: React.FormEvent) => {
     e.preventDefault(); setBusy(true);
-    try { setRes(await lookup({ data: { code, phone } })); } finally { setBusy(false); }
+    try { setRes(await lookup({ data: { code, phone } })); }
+    catch { toast.error("We couldn't check that order. Try again in a moment."); }
+    finally { setBusy(false); }
   };
   const o = res?.found ? res.order : null;
   const idx = o ? STEPS.indexOf(o.status) : -1;
@@ -42,10 +46,10 @@ function Track() {
   return (
     <SiteLayout>
       <div className="mx-auto max-w-2xl px-4 py-12">
-        <SectionTitle eyebrow="Where's my parcel?" title="Track your order" />
+        <SectionTitle as="h1" eyebrow="Where's my parcel?" title="Track your order" />
         <form onSubmit={go} className="mt-6 grid gap-3 rounded-2xl border bg-card p-5 shadow-soft sm:grid-cols-[1fr_1fr_auto]">
-          <Input required placeholder="Order code e.g. TBA104" value={code} onChange={(e) => setCode(e.target.value)} />
-          <Input required placeholder="Phone 0300-1234567" value={phone} onChange={(e) => setPhone(e.target.value)} />
+          <Input required aria-label="Order code" name="code" autoComplete="off" spellCheck={false} placeholder="Order code e.g. TBA104" value={code} onChange={(e) => setCode(e.target.value)} />
+          <Input required aria-label="Phone number" name="phone" type="tel" autoComplete="tel" placeholder="Phone 0300-1234567" value={phone} onChange={(e) => setPhone(e.target.value)} />
           <Button variant="hero" type="submit" disabled={busy}>Track</Button>
         </form>
         {busy && <HangerLoader label="Checking with the courier…" />}
@@ -60,7 +64,9 @@ function Track() {
                 <p className="text-sm text-muted-foreground">Balance due on delivery: {pkr(o.balance)}</p>
               </div>
             </div>
-            {o.status === "Pending" ? (
+            {o.status === "Cancelled" || o.status === "Returned" ? (
+              <p className="mt-6 rounded-xl bg-muted p-4 text-sm">This order was {o.status.toLowerCase()}. Message us if you think that's a mistake.</p>
+            ) : o.status === "Pending" ? (
               <p className="mt-6 rounded-xl bg-warning/20 p-4 text-sm">We're verifying your advance payment. You'll get a WhatsApp message once it's confirmed.</p>
             ) : (
               <ol className="mt-8 grid grid-cols-4 gap-2">
@@ -75,6 +81,7 @@ function Track() {
               </ol>
             )}
             {o.tracking && <p className="mt-6 text-sm">Courier: <b>{o.courier}</b> · Tracking no. <b className="font-mono">{o.tracking}</b></p>}
+            {o.status === "Delivered" && <ReviewForm key={o.code} code={o.code} phone={phone} />}
           </div>
         )}
       </div>
