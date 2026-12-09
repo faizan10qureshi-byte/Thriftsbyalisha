@@ -1,17 +1,17 @@
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
+import { fetchAll } from "./fetch-all";
 
 export function useAdminItems() {
   return useQuery({
     queryKey: ["admin", "items"],
     queryFn: async () => {
-      const [{ data: items, error }, { data: costs }] = await Promise.all([
-        supabase.from("items").select("*").order("created_at", { ascending: false }),
-        supabase.from("item_costs").select("item_id,cost_price"),
+      const [items, costs] = await Promise.all([
+        fetchAll((a, b) => supabase.from("items").select("*").order("created_at", { ascending: false }).order("id").range(a, b)),
+        fetchAll((a, b) => supabase.from("item_costs").select("item_id,cost_price").order("item_id").range(a, b)),
       ]);
-      if (error) throw error;
-      const map = new Map((costs ?? []).map((c) => [c.item_id, c.cost_price]));
-      return (items ?? []).map((i) => ({ ...i, cost_price: map.get(i.id) ?? 0 }));
+      const map = new Map(costs.map((c) => [c.item_id, c.cost_price]));
+      return items.map((i) => ({ ...i, cost_price: map.get(i.id) ?? 0 }));
     },
   });
 }
@@ -19,39 +19,21 @@ export function useAdminItems() {
 export function useAdminOrders() {
   return useQuery({
     queryKey: ["admin", "orders"],
-    queryFn: async () => {
-      const { data, error } = await supabase
-        .from("orders")
-        .select("*, customers(id,name,phone,city), items(id,title,category,photos)")
-        .order("order_date", { ascending: false });
-      if (error) throw error;
-      return data ?? [];
-    },
+    queryFn: () => fetchAll((a, b) => supabase.from("orders").select("*, customers(id,name,phone,city), items(id,title,category,photos)").order("order_date", { ascending: false }).order("id").range(a, b)),
   });
 }
 
 export function useAdminLeads() {
   return useQuery({
     queryKey: ["admin", "leads"],
-    queryFn: async () => {
-      const { data, error } = await supabase
-        .from("leads")
-        .select("*, customers(name,phone,instagram_handle), items(title)")
-        .order("first_contact_at", { ascending: false });
-      if (error) throw error;
-      return data ?? [];
-    },
+    queryFn: () => fetchAll((a, b) => supabase.from("leads").select("*, customers(name,phone,instagram_handle), items(title)").order("first_contact_at", { ascending: false }).order("id").range(a, b)),
   });
 }
 
 export function useAdminCustomers() {
   return useQuery({
     queryKey: ["admin", "customers"],
-    queryFn: async () => {
-      const { data, error } = await supabase.from("customers").select("*").order("created_at", { ascending: false });
-      if (error) throw error;
-      return data ?? [];
-    },
+    queryFn: () => fetchAll((a, b) => supabase.from("customers").select("*").order("created_at", { ascending: false }).order("id").range(a, b)),
   });
 }
 
@@ -59,11 +41,7 @@ export function useAdminExpenses(enabled = true) {
   return useQuery({
     enabled,
     queryKey: ["admin", "expenses"],
-    queryFn: async () => {
-      const { data, error } = await supabase.from("expenses").select("*").order("date", { ascending: false });
-      if (error) throw error;
-      return data ?? [];
-    },
+    queryFn: () => fetchAll((a, b) => supabase.from("expenses").select("*").order("date", { ascending: false }).order("id").range(a, b)),
   });
 }
 
@@ -72,8 +50,8 @@ export function useRefreshAdmin() {
   return () => qc.invalidateQueries({ queryKey: ["admin"] });
 }
 
-/** Revenue counts orders that weren't cancelled. */
-export const countsAsSale = (status: string) => status !== "Cancelled" && status !== "Pending";
+/** Revenue counts confirmed orders that were not cancelled or returned. */
+export const countsAsSale = (status: string) => !["Pending", "Cancelled", "Returned"].includes(status);
 
 export function weekKey(d: Date) {
   const x = new Date(d);

@@ -1,19 +1,4 @@
-import { motion } from "framer-motion";
 import type { ReactNode } from "react";
-
-export function FadeIn({ children, delay = 0, className }: { children: ReactNode; delay?: number; className?: string }) {
-  return (
-    <motion.div
-      className={className}
-      initial={{ opacity: 0, y: 24 }}
-      whileInView={{ opacity: 1, y: 0 }}
-      viewport={{ once: true, margin: "-60px" }}
-      transition={{ duration: 0.6, delay, ease: [0.2, 0.8, 0.2, 1] }}
-    >
-      {children}
-    </motion.div>
-  );
-}
 
 export function HangerLoader({ label = "Finding treasures…" }: { label?: string }) {
   return (
@@ -27,11 +12,11 @@ export function HangerLoader({ label = "Finding treasures…" }: { label?: strin
   );
 }
 
-export function SectionTitle({ eyebrow, title, className }: { eyebrow?: string; title: string; className?: string }) {
+export function SectionTitle({ eyebrow, title, className, as: Heading = "h2" }: { eyebrow?: string; title: string; className?: string; as?: "h1" | "h2" }) {
   return (
     <div className={className}>
       {eyebrow && <p className="mb-2 text-xs font-bold uppercase tracking-[0.25em] text-primary">{eyebrow}</p>}
-      <h2 className="text-4xl font-semibold md:text-5xl">{title}</h2>
+      <Heading className="text-4xl font-semibold md:text-5xl">{title}</Heading>
     </div>
   );
 }
@@ -47,6 +32,7 @@ export function StatusPill({ status }: { status: string }) {
     Shipped: "bg-mauve/20 text-mauve",
     Delivered: "bg-success/15 text-success",
     Cancelled: "bg-destructive/15 text-destructive",
+    Returned: "bg-destructive/15 text-destructive",
     New: "bg-primary/15 text-primary",
     Contacted: "bg-blush text-secondary-foreground",
     Interested: "bg-gold/25 text-foreground",

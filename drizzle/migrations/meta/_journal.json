@@ -36,6 +36,13 @@
       "when": 1792650690936,
       "tag": "0004_scope_customer_access_to_shop_team",
       "breakpoints": true
+    },
+    {
+      "idx": 5,
+      "version": "7",
+      "when": 1796840000000,
+      "tag": "0005_crm_operations",
+      "breakpoints": true
     }
   ]
 }

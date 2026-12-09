@@ -17,8 +17,9 @@ export function photoUrl(key?: string | null): string {
 export const pkr = (n: number | null | undefined) =>
   `Rs. ${Math.round(n ?? 0).toLocaleString("en-PK")}`;
 
-export const DELIVERY_FEE = 250;
-export const ORDER_STATUSES = ["Pending", "Confirmed", "Packed", "Shipped", "Delivered", "Cancelled"] as const;
+export const ORDER_STATUSES = ["Pending", "Confirmed", "Packed", "Shipped", "Delivered", "Cancelled", "Returned"] as const;
+/** Statuses staff can pick directly; returns go through Record return. */
+export const EDITABLE_ORDER_STATUSES = ORDER_STATUSES.filter((s) => s !== "Returned");
 export const LEAD_STATUSES = ["New", "Contacted", "Interested", "Ordered", "Lost"] as const;
 export const LEAD_SOURCES = ["Storefront", "Instagram", "WhatsApp", "Website Chat"] as const;
 export const ITEM_STATUSES = ["Available", "Reserved", "Sold"] as const;

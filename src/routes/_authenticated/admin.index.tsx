@@ -1,5 +1,7 @@
 import { pageHead } from "@/lib/page-head";
 import { createFileRoute, Link } from "@tanstack/react-router";
+import { useQuery } from "@tanstack/react-query";
+import { supabase } from "@/integrations/supabase/client";
 import { AlertCircle } from "lucide-react";
 import { PageHead, Stat } from "@/components/admin/ui";
 import { HangerLoader, StatusPill } from "@/components/site/bits";
@@ -16,6 +18,14 @@ function Overview() {
   const leads = useAdminLeads();
   const items = useAdminItems();
   const expenses = useAdminExpenses(canFinance);
+  const returns = useQuery({
+    queryKey: ["admin", "returns-this-month"],
+    enabled: canFinance,
+    queryFn: async () => {
+      const start = new Date(); start.setDate(1); start.setHours(0, 0, 0, 0);
+      return (await supabase.from("order_returns").select("order_id,kept_amount,restocked").gte("created_at", start.toISOString())).data ?? [];
+    },
+  });
   if (orders.isLoading || leads.isLoading || items.isLoading) return <HangerLoader />;
 
   const now = Date.now();
@@ -32,6 +42,11 @@ function Overview() {
   const monthCost = monthOrders.reduce((s, x) => s + (costMap.get(x.item_id ?? "") ?? 0), 0);
   const monthExp = (expenses.data ?? []).filter((e) => new Date(e.date) >= monthStart && e.type !== "sourcing").reduce((s, e) => s + e.amount, 0);
 
+  const monthReturns = (returns.data ?? []).reduce((s, r) => {
+    const item = o.find((x) => x.id === r.order_id)?.item_id ?? "";
+    return s + r.kept_amount - (r.restocked ? 0 : (costMap.get(item) ?? 0));
+  }, 0);
+
   return (
     <div>
       <PageHead title="Good to see you ✿" sub="Here's the shop at a glance." />
@@ -39,7 +54,7 @@ function Overview() {
         <Stat label="Sales this week" value={pkr(weekSales)} />
         <Stat label="Pending leads" value={String(pendingLeads.length)} hint={`${stale.length} need a reply`} />
         <Stat label="Orders to ship" value={String(toShip.length)} />
-        {canFinance && <Stat label="Profit this month" value={pkr(monthRev - monthCost - monthExp)} hint="after item cost & expenses" />}
+        {canFinance && <Stat label="Profit this month" value={pkr(monthRev - monthCost - monthExp + monthReturns)} hint="after item cost & expenses" />}
       </div>
       <div className="mt-6 grid gap-6 lg:grid-cols-2">
         <section className="rounded-2xl border bg-card p-5">

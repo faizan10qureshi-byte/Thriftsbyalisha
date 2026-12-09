@@ -9,12 +9,15 @@ import { StatusPill } from "@/components/site/bits";
 import { itemQuery } from "@/lib/items";
 import { photoUrl, pkr } from "@/lib/format";
 import { useCart } from "@/lib/cart";
+import { productJsonLd } from "@/lib/product-jsonld";
+import { useQuery } from "@tanstack/react-query";
+import { DEFAULT_SETTINGS, settingsQuery } from "@/lib/settings";
 
 export const Route = createFileRoute("/item/$id")({
   loader: async ({ context, params }) => {
     const item = await context.queryClient.ensureQueryData(itemQuery(params.id));
     if (!item) throw notFound();
-    return { title: item.title, price: item.sell_price, size: item.size };
+    return { title: item.title, price: item.sell_price, size: item.size, jsonLd: productJsonLd(item) };
   },
   head: ({ loaderData }) => ({
     meta: loaderData
@@ -27,6 +30,7 @@ export const Route = createFileRoute("/item/$id")({
           { property: "og:description", content: `Size ${loaderData.size} · ${pkr(loaderData.price)} · thriftsbyalisha` },
         ]
       : [{ title: "Item unavailable — thriftsbyalisha" }, { name: "description", content: "This thrifted piece is unavailable." }, { property: "og:title", content: "Item unavailable — thriftsbyalisha" }, { property: "og:description", content: "This thrifted piece is unavailable." }, { property: "og:type", content: "website" }, { name: "twitter:card", content: "summary_large_image" }, { name: "robots", content: "noindex" }],
+    scripts: loaderData ? [{ type: "application/ld+json", children: loaderData.jsonLd }] : [],
   }),
   component: ItemPage,
 });
@@ -37,6 +41,7 @@ function ItemPage() {
   const { add, items, saved, toggleSaved } = useCart();
   const navigate = useNavigate();
   const [active, setActive] = useState(0);
+  const shop = useQuery(settingsQuery()).data ?? DEFAULT_SETTINGS;
   if (!item) return null;
   const photos = item.photos.length ? item.photos : ["dress"];
   const inCart = items.some((i) => i.id === item.id);
@@ -93,7 +98,7 @@ function ItemPage() {
               <Heart className={saved.includes(item.id) ? "fill-rose text-rose animate-heart" : ""} />
             </Button>
           </div>
-          <p className="mt-4 flex items-center gap-2 text-sm text-muted-foreground"><Truck className="h-4 w-4" /> Rs. 250 delivery anywhere in Pakistan via TCS</p>
+          <p className="mt-4 flex items-center gap-2 text-sm text-muted-foreground"><Truck className="h-4 w-4" /> {pkr(shop.delivery_fee)} delivery anywhere in Pakistan via TCS</p>
         </div>
       </div>
     </SiteLayout>

@@ -1,6 +1,8 @@
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
-import { DELIVERY_FEE, normalizePhone } from "./format";
+import { getRequestHeader } from "@tanstack/react-start/server";
+import { normalizePhone } from "./format";
+import { DEFAULT_SETTINGS } from "./settings";
 import { orderSchema } from "./shop-rules";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 
@@ -13,8 +15,13 @@ export const placeOrder = createServerFn({ method: "POST" })
   .inputValidator((d: unknown) => orderSchema.parse(d))
   .handler(async ({ data }) => {
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+    // The account is read from the signed session, never from the form.
+    const token = getRequestHeader("authorization")?.replace(/^Bearer /i, "");
+    const userId = token ? (await supabaseAdmin.auth.getUser(token)).data.user?.id : undefined;
+    const { data: settings } = await supabaseAdmin.from("shop_settings").select("delivery_fee").maybeSingle();
     const { data: result, error } = await supabaseAdmin.rpc("checkout_with_delivery", { p: {
-      ...data, phone: normalizePhone(data.phone), channel: "Storefront", deliveryFee: DELIVERY_FEE,
+      ...data, phone: normalizePhone(data.phone), channel: "Storefront", userId: userId ?? "",
+      deliveryFee: settings?.delivery_fee ?? DEFAULT_SETTINGS.delivery_fee,
       bagHash: data.bagToken ? await capabilityHash(data.bagToken) : null,
     } });
     if (error) return { ok: false as const, error: error.message };
@@ -33,6 +40,13 @@ export const manualOrder = createServerFn({ method: "POST" })
     if (error) throw new Error(error.message);
     return z.object({ codes: z.array(z.string()) }).parse(result);
   });
+
+/** Cancels unpaid website orders whose hold has run out. Safe to call any time. */
+export const releaseHolds = createServerFn({ method: "POST" }).handler(async () => {
+  const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+  await supabaseAdmin.rpc("release_expired_orders");
+  return { ok: true };
+});
 
 export const trackOrder = createServerFn({ method: "POST" })
   .inputValidator((d: unknown) =>

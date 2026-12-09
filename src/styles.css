@@ -121,7 +121,7 @@
   border-radius: 1rem;
   box-shadow: var(--shadow-soft-v);
   transition: transform 0.35s cubic-bezier(.2,.8,.2,1), box-shadow 0.35s;
-  &:hover { transform: translateY(-6px) scale(1.02); box-shadow: var(--shadow-lift-v); }
+  &:hover { transform: translateY(-2px); box-shadow: var(--shadow-lift-v); }
 }
 
 @keyframes hanger-sway { 0%,100% { transform: rotate(-12deg); } 50% { transform: rotate(12deg); } }
@@ -130,5 +130,39 @@
 @keyframes heart-pop { 0% { transform: scale(1); } 40% { transform: scale(1.45); } 100% { transform: scale(1); } }
 @utility animate-heart { animation: heart-pop 0.5s ease-out; }
 
-@keyframes sparkle-up { 0% { opacity: 1; transform: translateY(0) scale(.6); } 100% { opacity: 0; transform: translateY(-28px) scale(1.2); } }
-@utility animate-sparkle { animation: sparkle-up 0.8s ease-out forwards; }
+
+/* Quiet hover layer: a linked card lifts, its photo zooms inside the frame, underlines draw. */
+@utility card-lift {
+  transition: transform 0.3s cubic-bezier(.2,.8,.2,1);
+  &:hover { transform: translateY(-2px); }
+  & .photo-zoom { transition: transform 0.6s cubic-bezier(.2,.8,.2,1); }
+  &:hover .photo-zoom { transform: scale(1.03); }
+}
+@utility photo-zoom { will-change: auto; }
+@utility link-draw {
+  background: linear-gradient(currentColor, currentColor) left bottom / 0 1px no-repeat;
+  padding-bottom: 2px;
+  transition: background-size 0.3s ease;
+  &:hover, a:hover > & { background-size: 100% 1px; }
+}
+
+/* Hero entrance. CSS, so the server-rendered page never flashes before scripts load. */
+@keyframes hero-rise { from { opacity: 0; transform: translateY(24px); } to { opacity: 1; transform: none; } }
+@keyframes hero-settle { from { scale: 1.07; } to { scale: 1; } }
+@utility hero-rise { animation: hero-rise 0.8s cubic-bezier(.2,.8,.2,1) both; }
+@utility hero-photo { animation: hero-settle 1.6s cubic-bezier(.2,.8,.2,1) both; }
+
+@layer base {
+  html { color-scheme: light; }
+  h1, h2, h3 { text-wrap: balance; }
+  a, button { touch-action: manipulation; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    animation-delay: 0ms !important;
+    transition-duration: 0.01ms !important;
+  }
+}
