@@ -1,29 +1,45 @@
-# Welcome to your Lovable project
+# thriftsbyalisha
 
-This project was built with [Lovable](https://lovable.dev).
+Shop and CRM for a thrift store: TanStack Start, React, Supabase.
 
-## Build with Lovable
+## Put it live
 
-Open your project in the [Lovable editor](https://lovable.dev) and keep building.
+### 1. Database (Supabase)
 
-- **Ship faster**: describe what you want to build and Lovable handles the code.
-- **Stay in sync**: connect the project to GitHub and every change made in Lovable is committed straight to your repository.
-- **Full ownership**: this code is yours. Push to your repository and your changes sync back into Lovable, ready for your next prompt.
+1. Create a project at supabase.com.
+2. Open **SQL Editor**, paste all of `supabase/setup.sql` and run it once. Use it only on a new, empty project.
+3. Under **Authentication**, turn off **Confirm email** for sign-ups, or add your own email (SMTP) service.
+   Supabase's built-in email only reaches your own Supabase team, so shoppers would never get the message.
 
-## Development
+### 2. Website (Vercel)
 
-Prefer working locally? You need Node.js and npm — [install with nvm](https://github.com/nvm-sh/nvm#installing-and-updating).
+1. Import this repository in Vercel.
+2. Add the variables listed in `.env.example` under **Settings > Environment Variables**,
+   for Production and Preview. The service role key is secret.
+3. Deploy.
+4. In Supabase, under **Authentication > URL Configuration**, set **Site URL** to your Vercel address
+   and add `https://YOUR-ADDRESS/**` to **Redirect URLs**.
+
+Vercel's free Hobby plan does not allow commercial use, so a shop needs a paid plan.
+
+### 3. First sign-in
+
+1. **Open `/auth` and create your account before sharing the address. The first account becomes the owner.**
+2. In the admin panel, open **Shop settings** and enter your payment and WhatsApp numbers.
+3. Add your items, then place one test order.
+
+When adding a team member, ask them to create their account first, then grant access.
+
+### Google sign-in (optional)
+
+Switch on the Google provider in Supabase, then set `VITE_ENABLE_GOOGLE_LOGIN=true` in Vercel and redeploy.
+
+## Local development
 
 ```sh
-git clone <this-repository-url>
-cd <repository-name>
-npm i
+cp .env.example .env   # fill in your values
+npm install
 npm run dev
 ```
 
-## Built with
-
-- TanStack Start
-- TypeScript
-- React
-- Tailwind CSS
+`npm test` runs the tests. Database changes are in `drizzle/migrations`.
